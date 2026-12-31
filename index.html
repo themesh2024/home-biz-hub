@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Home & Biz Hub</title>
+  <link rel="manifest" href="./manifest.json">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans Myanmar', sans-serif;
+      background-color: #e2e8f0;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .glass-nav {
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-200">
+
+  <!-- Mobile App Container (Perfectly Centered on Desktop) -->
+  <div class="w-full max-w-md mx-auto bg-slate-50 min-h-screen relative shadow-2xl overflow-hidden flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-slate-900 text-white px-5 pt-6 pb-5 rounded-b-3xl shadow-md z-10">
+      <div class="flex justify-between items-center mb-4">
+        <div>
+          <p class="text-xs text-slate-400 font-medium">တာချီလိတ် • အိမ်နှင့်လုပ်ငန်းစီမံခန့်ခွဲမှု</p>
+          <h1 class="text-lg font-bold tracking-tight flex items-center gap-2">
+            Home & Biz Hub
+            <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400 inline-block" title="Sync status"></span>
+          </h1>
+        </div>
+        <button onclick="loadData()" class="p-2 bg-slate-800 rounded-full hover:bg-slate-700 transition" title="Refresh Data">
+          <i data-lucide="refresh-cw" id="refreshIcon" class="w-4 h-4 text-emerald-400"></i>
+        </button>
+      </div>
+
+      <!-- Multi-Currency Balance Cards -->
+      <div class="flex gap-3 overflow-x-auto hide-scrollbar pb-1" id="balanceCards">
+        <div class="min-w-[140px] bg-white/10 backdrop-blur border border-white/15 rounded-2xl p-3">
+          <p class="text-[10px] text-slate-300 font-medium">THB Balance</p>
+          <p class="text-base font-bold mt-0.5">฿ ...</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main class="flex-1 overflow-y-auto px-4 pt-5 pb-28 hide-scrollbar" id="mainContent">
+
+      <!-- Toast Notification -->
+      <div id="toast" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg whitespace-nowrap"></div>
+
+      <!-- TAB 1: DASHBOARD -->
+      <section id="tab-dashboard" class="space-y-5">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+          <div class="flex justify-between items-center mb-3">
+            <h2 class="text-sm font-bold text-slate-800">စာရင်းချုပ် (Base: THB)</h2>
+            <span class="text-xs text-slate-400 font-medium" id="currentMonthLabel">Dec 2026</span>
+          </div>
+          <div class="grid grid-cols-2 gap-3 mb-4">
+            <div class="bg-emerald-50 p-3 rounded-xl border border-emerald-100">
+              <p class="text-xs text-emerald-700 font-medium flex items-center gap-1">
+                <i data-lucide="arrow-down-left" class="w-3.5 h-3.5"></i> ဝင်ငွေ
+              </p>
+              <p class="text-lg font-bold text-emerald-700 mt-1" id="dashIncome">฿ 0</p>
+            </div>
+            <div class="bg-rose-50 p-3 rounded-xl border border-rose-100">
+              <p class="text-xs text-rose-700 font-medium flex items-center gap-1">
+                <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i> ထွက်ငွေ
+              </p>
+              <p class="text-lg font-bold text-rose-700 mt-1" id="dashExpense">฿ 0</p>
+            </div>
+          </div>
+
+          <div class="space-y-2.5" id="entityBreakdown">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <div>
+          <div class="flex justify-between items-center mb-3 px-1">
+            <h2 class="text-sm font-bold text-slate-800">နောက်ဆုံး စာရင်းများ</h2>
+            <span class="text-xs text-slate-400 font-medium" id="txCount">0 ခု</span>
+          </div>
+          <div id="recentTxList" class="space-y-2.5">
+            <p class="text-center text-xs text-slate-400 py-6">Google Sheet မှ Data ဆွဲယူနေပါသည်...</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: PROBOX TRIPS -->
+      <section id="tab-probox" class="hidden space-y-4">
+        <div class="flex justify-between items-center px-1">
+          <h2 class="text-base font-bold text-slate-800">Probox လိုင်းကား (စိန်မိုင်းဆက်)</h2>
+          <button onclick="openSettleModal()" class="text-xs bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-full font-semibold flex items-center gap-1 transition">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i> ခေါက်ရေရှင်းမယ်
+          </button>
+        </div>
+
+        <div class="bg-gradient-to-r from-amber-500 to-orange-500 rounded-2xl p-4 text-white shadow-sm">
+          <div class="flex justify-between items-start">
+            <div>
+              <p class="text-xs text-amber-100 font-medium">ကားပြင်ဆင်စရိတ် စုစုပေါင်း (Base: THB)</p>
+              <p class="text-2xl font-bold mt-1" id="proboxRepairTotal">฿ 0</p>
+            </div>
+            <div class="p-2 bg-white/20 rounded-xl">
+              <i data-lucide="wrench" class="w-5 h-5"></i>
+            </div>
+          </div>
+        </div>
+
+        <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider px-1 pt-2">ခေါက်ရေ မှတ်တမ်းများ</h3>
+        <div id="tripsList" class="space-y-2.5">
+          <p class="text-center text-xs text-slate-400 py-4">ခေါက်ရေမှတ်တမ်း မရှိသေးပါ</p>
+        </div>
+      </section>
+
+      <!-- TAB 3: WALLETS & SETTINGS -->
+      <section id="tab-settings" class="hidden space-y-4">
+        <h2 class="text-base font-bold text-slate-800 px-1">ပိုက်ဆံအိတ်များနှင့် ငွေလဲနှုန်း</h2>
+
+        <!-- Exchange Calculator Button -->
+        <button onclick="openTransferModal()" class="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-2xl shadow-sm flex items-center justify-center gap-2 transition">
+          <i data-lucide="arrow-left-right" class="w-4 h-4"></i> ငွေလဲ / ငွေလွှဲ (Exchange Calculator)
+        </button>
+
+        <!-- Wallets List -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+          <h3 class="text-sm font-bold text-slate-800">လက်ရှိ Wallets (Google Sheet)</h3>
+          <div class="divide-y divide-slate-100 text-sm" id="walletsList">
+            <p class="text-xs text-slate-400 py-2">Loading...</p>
+          </div>
+        </div>
+
+        <!-- Exchange Rate Settings -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+          <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+            <i data-lucide="settings-2" class="w-4 h-4 text-slate-500"></i> ပင်မ ငွေလဲနှုန်း (Default Rates)
+          </h3>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="text-[11px] text-slate-500 font-medium">1 THB = ? MMK</label>
+              <input type="number" id="rateMmk" value="135" class="w-full mt-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+            <div>
+              <label class="text-[11px] text-slate-500 font-medium">1 USD = ? THB</label>
+              <input type="number" id="rateUsd" value="34.5" step="0.1" class="w-full mt-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+          </div>
+          <button onclick="saveRates()" id="saveRateBtn" class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl transition">ငွေလဲနှုန်း သိမ်းမည်</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation Bar (Fixed & Perfectly Centered 5-column grid) -->
+    <nav class="glass-nav fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md border-t border-slate-200 px-2 pt-2 pb-5 grid grid-cols-5 items-center z-20">
+      <button onclick="switchTab('dashboard')" id="nav-dashboard" class="flex flex-col items-center justify-center gap-1 text-blue-600">
+        <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+        <span class="text-[10px] font-semibold">ပင်မ</span>
+      </button>
+
+      <button onclick="switchTab('probox')" id="nav-probox" class="flex flex-col items-center justify-center gap-1 text-slate-400">
+        <i data-lucide="car" class="w-5 h-5"></i>
+        <span class="text-[10px] font-semibold">ကားလိုင်း</span>
+      </button>
+
+      <div class="flex justify-center">
+        <button onclick="openAddModal()" class="flex items-center justify-center w-14 h-14 -mt-8 bg-slate-900 text-white rounded-full shadow-xl border-4 border-slate-50 hover:bg-blue-600 transition transform active:scale-95">
+          <i data-lucide="plus" class="w-6 h-6"></i>
+        </button>
+      </div>
+
+      <button onclick="switchTab('settings')" id="nav-settings" class="flex flex-col items-center justify-center gap-1 text-slate-400">
+        <i data-lucide="wallet" class="w-5 h-5"></i>
+        <span class="text-[10px] font-semibold">Wallets</span>
+      </button>
+
+      <button onclick="loadData()" class="flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-emerald-600 transition">
+        <i data-lucide="refresh-cw" class="w-5 h-5"></i>
+        <span class="text-[10px] font-semibold">Sync</span>
+      </button>
+    </nav>
+
+    <!-- MODAL: QUICK ADD TRANSACTION -->
+    <div id="addModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden flex items-end justify-center">
+      <div class="bg-white w-full max-w-md rounded-t-3xl p-5 space-y-4">
+        <div class="flex justify-between items-center">
+          <h3 class="text-base font-bold text-slate-800">စာရင်းအသစ် ထည့်မည်</h3>
+          <button onclick="closeAddModal()" class="p-1.5 bg-slate-100 rounded-full text-slate-500">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl">
+          <button type="button" id="typeExpense" onclick="setTxType('Expense')" class="py-2 text-xs font-bold rounded-lg bg-white text-rose-600 shadow-sm">ထွက်ငွေ (Expense)</button>
+          <button type="button" id="typeIncome" onclick="setTxType('Income')" class="py-2 text-xs font-bold rounded-lg text-slate-500">ဝင်ငွေ (Income)</button>
+        </div>
+
+        <div>
+          <label class="text-[11px] font-semibold text-slate-500">လုပ်ငန်း / အမျိုးအစား</label>
+          <div class="grid grid-cols-4 gap-2 mt-1.5">
+            <button type="button" onclick="setEntity('Household')" class="entity-btn py-2 text-[11px] font-semibold rounded-xl border border-blue-500 bg-blue-50 text-blue-700">အိမ်သုံး</button>
+            <button type="button" onclick="setEntity('Probox')" class="entity-btn py-2 text-[11px] font-semibold rounded-xl border border-slate-200 text-slate-600">Probox</button>
+            <button type="button" onclick="setEntity('TCG')" class="entity-btn py-2 text-[11px] font-semibold rounded-xl border border-slate-200 text-slate-600">TCG</button>
+            <button type="button" onclick="setEntity('Online')" class="entity-btn py-2 text-[11px] font-semibold rounded-xl border border-slate-200 text-slate-600">Online</button>
+          </div>
+        </div>
+
+        <div class="flex gap-2">
+          <div class="flex-1">
+            <label class="text-[11px] font-semibold text-slate-500">ပမာဏ (Amount)</label>
+            <input type="number" id="txAmount" oninput="updateConversionPreview()" placeholder="0" class="w-full mt-1 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-lg font-bold focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+          <div class="w-28">
+            <label class="text-[11px] font-semibold text-slate-500">ငွေကြေး</label>
+            <select id="txCurrency" onchange="updateConversionPreview()" class="w-full mt-1 px-3 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold focus:outline-none">
+              <option value="THB">THB (฿)</option>
+              <option value="MMK">MMK (Ks)</option>
+              <option value="USD">USD ($)</option>
+            </select>
+          </div>
+        </div>
+        <p id="conversionPreview" class="text-[11px] text-slate-400 font-medium -mt-2 hidden"></p>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-[11px] font-semibold text-slate-500">Wallet</label>
+            <select id="txWallet" class="w-full mt-1 px-2.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold">
+              <option value="THB Cash">THB Cash</option>
+              <option value="KPay">KPay</option>
+              <option value="Wave">Wave</option>
+              <option value="KBZ Special">KBZ Special</option>
+              <option value="AYA Pay">AYA Pay</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-[11px] font-semibold text-slate-500">Category</label>
+            <select id="txCategory" class="w-full mt-1 px-2.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold">
+              <option value="General">အထွေထွေ</option>
+              <option value="Tea/Beer">လက်ဖက်ရည်/ဘီယာ</option>
+              <option value="Groceries">ဈေးဖိုး/စားစရိတ်</option>
+              <option value="Repair">ကားပြင်ဆင်စရိတ်</option>
+              <option value="Salary">လစာ</option>
+              <option value="Ads">Marketing / Ads</option>
+              <option value="Rent">အိမ်လခ/ရုံးလခ</option>
+              <option value="Capital">ထည့်ငွေ (Capital)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="text-[11px] font-semibold text-slate-500">မှတ်ချက်</label>
+          <input type="text" id="txNote" placeholder="အကြောင်းအရာ ရေးပါ..." class="w-full mt-1 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+
+        <button onclick="submitTransaction()" id="submitTxBtn" class="w-full py-3 bg-slate-900 hover:bg-blue-600 text-white text-sm font-bold rounded-xl shadow-md transition">သိမ်းဆည်းမည် (Save to Sheet)</button>
+      </div>
+    </div>
+
+    <!-- MODAL: SETTLE PROBOX TRIP -->
+    <div id="settleModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden flex items-end justify-center">
+      <div class="bg-white w-full max-w-md rounded-t-3xl p-5 space-y-3.5">
+        <div class="flex justify-between items-center">
+          <h3 class="text-base font-bold text-slate-800">Probox ခေါက်ရေ စာရင်းရှင်းတမ်း</h3>
+          <button onclick="closeSettleModal()" class="p-1.5 bg-slate-100 rounded-full text-slate-500">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <div>
+          <label class="text-[11px] text-slate-500 font-medium">ကားသမားအမည်</label>
+          <input type="text" id="tripDriver" placeholder="ဥပမာ- ကိုမင်း" class="w-full mt-1 px-3 py-2 bg-slate-50 border rounded-xl text-sm font-semibold">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-[11px] text-slate-500 font-medium">အသွားကုန် ရငွေ (THB)</label>
+            <input type="number" id="tripOut" oninput="calcTripProfit()" value="0" class="w-full mt-1 px-3 py-2 bg-slate-50 border rounded-xl text-sm font-bold">
+          </div>
+          <div>
+            <label class="text-[11px] text-slate-500 font-medium">အပြန်ကုန် ရငွေ (THB)</label>
+            <input type="number" id="tripRet" oninput="calcTripProfit()" value="0" class="w-full mt-1 px-3 py-2 bg-slate-50 border rounded-xl text-sm font-bold">
+          </div>
+          <div>
+            <label class="text-[11px] text-slate-500 font-medium">ကြိုပေးငွေ (နုတ်ရန်)</label>
+            <input type="number" id="tripAdv" oninput="calcTripProfit()" value="0" class="w-full mt-1 px-3 py-2 bg-rose-50 border border-rose-200 rounded-xl text-sm font-bold text-rose-700">
+          </div>
+          <div>
+            <label class="text-[11px] text-slate-500 font-medium">တင်/ချ + စားစရိတ် (နုတ်ရန်)</label>
+            <input type="number" id="tripExp" oninput="calcTripProfit()" value="0" class="w-full mt-1 px-3 py-2 bg-rose-50 border border-rose-200 rounded-xl text-sm font-bold text-rose-700">
+          </div>
+        </div>
+        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 flex justify-between items-center">
+          <span class="text-xs font-bold text-emerald-800">အသားတင်အမြတ် (Net Profit)</span>
+          <span class="text-lg font-bold text-emerald-700" id="tripProfitPreview">฿ 0</span>
+        </div>
+        <button onclick="confirmSettleTrip()" id="settleTripBtn" class="w-full py-3 bg-emerald-600 text-white text-sm font-bold rounded-xl shadow-md">အတည်ပြုပြီး Sheet ထဲ သိမ်းမည်</button>
+      </div>
+    </div>
+
+    <!-- MODAL: EXCHANGE CALCULATOR & TRANSFER -->
+    <div id="transferModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden flex items-end justify-center">
+      <div class="bg-white w-full max-w-md rounded-t-3xl p-5 space-y-3.5">
+        <div class="flex justify-between items-center">
+          <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
+            <i data-lucide="calculator" class="w-4 h-4 text-blue-600"></i> ငွေလဲ / ငွေလွှဲ Calculator
+          </h3>
+          <button onclick="closeTransferModal()" class="p-1.5 bg-slate-100 rounded-full text-slate-500">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="text-[11px] font-semibold text-slate-500">ထုတ်မည့် Wallet (From)</label>
+            <select id="trfFromWallet" onchange="calcExchange()" class="w-full mt-1 px-2.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold">
+              <option value="THB Cash|THB">THB Cash (THB)</option>
+              <option value="KPay|MMK">KPay (MMK)</option>
+              <option value="Wave|MMK">Wave (MMK)</option>
+              <option value="KBZ Special|MMK">KBZ Special (MMK)</option>
+              <option value="AYA Pay|MMK">AYA Pay (MMK)</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-[11px] font-semibold text-slate-500">ဝင်မည့် Wallet (To)</label>
+            <select id="trfToWallet" onchange="calcExchange()" class="w-full mt-1 px-2.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold">
+              <option value="KPay|MMK">KPay (MMK)</option>
+              <option value="THB Cash|THB">THB Cash (THB)</option>
+              <option value="Wave|MMK">Wave (MMK)</option>
+              <option value="KBZ Special|MMK">KBZ Special (MMK)</option>
+              <option value="AYA Pay|MMK">AYA Pay (MMK)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="text-[11px] font-semibold text-slate-500">ထုတ်မည့် ပမာဏ</label>
+            <input type="number" id="trfFromAmount" oninput="calcExchange()" placeholder="0" class="w-full mt-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-base font-bold focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+          <div>
+            <label class="text-[11px] font-semibold text-slate-500" id="trfRateLabel">ပေါက်ဈေး (1 THB = ? MMK)</label>
+            <input type="number" id="trfRate" oninput="calcExchange()" value="135" class="w-full mt-1 px-3 py-2.5 bg-amber-50 border border-amber-200 rounded-xl text-base font-bold text-amber-800 focus:outline-none focus:ring-2 focus:ring-amber-500">
+          </div>
+        </div>
+
+        <div class="bg-blue-50 border border-blue-100 rounded-2xl p-3 flex justify-between items-center">
+          <span class="text-xs font-semibold text-blue-700">ဝင်မည့် ပမာဏ (ရရှိမည်)</span>
+          <input type="number" id="trfToAmount" class="w-36 text-right bg-transparent text-lg font-bold text-blue-800 focus:outline-none" value="0">
+        </div>
+
+        <input type="text" id="trfNote" placeholder="မှတ်ချက် (ဥပမာ- ဘတ်လဲ၊ ငွေလွှဲခ)" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none">
+
+        <button onclick="confirmTransfer()" id="confirmTrfBtn" class="w-full py-3 bg-slate-900 hover:bg-blue-600 text-white text-sm font-bold rounded-xl shadow-md transition">
+          လဲလှယ် / လွှဲပြောင်းမည် (Save to Sheet)
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbziGm1OLSctGAbr5xFgOBqBIUlHVR7uOdXDsyuyPEfutSWgdRvFwFSVHKM1gGkIV788eA/exec";
+    const API_TOKEN = "TCG_HOME_2026_SECRET";
+
+    let rates = { MMK: 135, USD: 34.5 };
+    let currentTxType = 'Expense';
+    let currentEntity = 'Household';
+    let appData = { transactions: [], trips: [], wallets: [] };
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.innerText = msg;
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 2800);
+    }
+
+    async function loadData() {
+      const dot = document.getElementById('syncDot');
+      const icon = document.getElementById('refreshIcon');
+      dot.className = 'w-2 h-2 rounded-full bg-amber-400 inline-block';
+      icon.classList.add('animate-spin');
+
+      try {
+        const res = await fetch(`${API_URL}?action=getAll&token=${API_TOKEN}`);
+        const data = await res.json();
+        if (data.status === 'success') {
+          rates = data.rates || rates;
+          appData.transactions = data.transactions || [];
+          appData.trips = data.trips || [];
+          appData.wallets = data.wallets || [];
+          document.getElementById('rateMmk').value = rates.MMK;
+          document.getElementById('rateUsd').value = rates.USD;
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-400 inline-block';
+          renderAll();
+        } else {
+          dot.className = 'w-2 h-2 rounded-full bg-rose-500 inline-block';
+          showToast('Error: ' + data.message);
+        }
+      } catch (err) {
+        dot.className = 'w-2 h-2 rounded-full bg-rose-500 inline-block';
+        showToast('ချိတ်ဆက်မှု မအောင်မြင်ပါ');
+      } finally {
+        icon.classList.remove('animate-spin');
+      }
+    }
+
+    function renderAll() {
+      let incThb = 0, expThb = 0, repairThb = 0;
+      let entityNet = { Probox: 0, TCG: 0, Online: 0, Household: 0 };
+      let balances = { THB: 0, MMK: 0, USD: 0 };
+
+      // Calculate total balances from Wallets Sheet (exact source of truth)
+      if (appData.wallets.length > 0) {
+        appData.wallets.forEach(w => {
+          const cur = w.Currency || 'THB';
+          if (balances[cur] !== undefined) {
+            balances[cur] += Number(w.Current_Balance) || 0;
+          }
+        });
+      }
+
+      appData.transactions.forEach(tx => {
+        const base = Number(tx.Base_Amount_THB) || 0;
+        if (tx.Type === 'Income') {
+          incThb += base;
+          if (entityNet[tx.Entity] !== undefined) entityNet[tx.Entity] += base;
+        } else if (tx.Type === 'Expense') {
+          expThb += base;
+          if (entityNet[tx.Entity] !== undefined) entityNet[tx.Entity] -= base;
+          if (tx.Entity === 'Probox' && tx.Category === 'Repair') repairThb += base;
+        }
+      });
+
+      document.getElementById('balanceCards').innerHTML = `
+        <div class="min-w-[140px] bg-white/10 backdrop-blur border border-white/15 rounded-2xl p-3">
+          <p class="text-[10px] text-slate-300 font-medium">THB Balance</p>
+          <p class="text-base font-bold mt-0.5">฿ ${Math.round(balances.THB).toLocaleString()}</p>
+        </div>
+        <div class="min-w-[155px] bg-white/10 backdrop-blur border border-white/15 rounded-2xl p-3">
+          <p class="text-[10px] text-slate-300 font-medium">MMK Balance</p>
+          <p class="text-base font-bold mt-0.5">${Math.round(balances.MMK).toLocaleString()} <span class="text-[10px]">Ks</span></p>
+        </div>
+        <div class="min-w-[130px] bg-white/10 backdrop-blur border border-white/15 rounded-2xl p-3">
+          <p class="text-[10px] text-slate-300 font-medium">USD Balance</p>
+          <p class="text-base font-bold mt-0.5">$ ${balances.USD.toLocaleString()}</p>
+        </div>
+      `;
+
+      document.getElementById('dashIncome').innerText = `฿ ${Math.round(incThb).toLocaleString()}`;
+      document.getElementById('dashExpense').innerText = `฿ ${Math.round(expThb).toLocaleString()}`;
+      document.getElementById('proboxRepairTotal').innerText = `฿ ${Math.round(repairThb).toLocaleString()}`;
+      document.getElementById('txCount').innerText = `${appData.transactions.length} ခု`;
+
+      const colors = { Probox: 'bg-blue-500', TCG: 'bg-purple-500', Online: 'bg-amber-500', Household: 'bg-rose-500' };
+      const labels = { Probox: 'Probox လိုင်းကား', TCG: 'TCG သင်တန်းကျောင်း', Online: 'Online Biz (MESH)', Household: 'အိမ်သုံး/ကိုယ်ပိုင်' };
+      document.getElementById('entityBreakdown').innerHTML = Object.keys(entityNet).map(k => {
+        const val = Math.round(entityNet[k]);
+        return `
+          <div class="flex items-center justify-between text-xs">
+            <span class="flex items-center gap-2 font-medium text-slate-700">
+              <span class="w-2.5 h-2.5 rounded-full ${colors[k]}"></span> ${labels[k]}
+            </span>
+            <span class="font-semibold ${val >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${val >= 0 ? '+' : ''}฿ ${val.toLocaleString()}</span>
+          </div>
+        `;
+      }).join('');
+
+      const txList = document.getElementById('recentTxList');
+      if (appData.transactions.length === 0) {
+        txList.innerHTML = `<p class="text-center text-xs text-slate-400 py-6">စာရင်းမရှိသေးပါ။ အောက်က + ခလုတ်နှိပ်ပြီး စထည့်ပါ။</p>`;
+      } else {
+        txList.innerHTML = appData.transactions.map(tx => {
+          const isInc = tx.Type === 'Income' || tx.Type === 'Transfer_In';
+          const isTrf = tx.Type === 'Transfer_In' || tx.Type === 'Transfer_Out';
+          const symbol = tx.Currency === 'THB' ? '฿ ' : tx.Currency === 'USD' ? '$ ' : '';
+          const suffix = tx.Currency === 'MMK' ? ' Ks' : '';
+          const iconBg = isTrf ? 'bg-blue-50 text-blue-600' : (isInc ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600');
+          const iconName = isTrf ? 'arrow-left-right' : (isInc ? 'arrow-down-left' : 'arrow-up-right');
+          const amtColor = isTrf ? 'text-blue-600' : (isInc ? 'text-emerald-600' : 'text-rose-600');
+
+          return `
+            <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100 flex justify-between items-center">
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl ${iconBg} flex items-center justify-center">
+                  <i data-lucide="${iconName}" class="w-4 h-4"></i>
+                </div>
+                <div>
+                  <p class="text-xs font-bold text-slate-800">${tx.Note || tx.Category}</p>
+                  <div class="flex items-center gap-1.5 mt-0.5">
+                    <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">${tx.Wallet || tx.Entity}</span>
+                    <span class="text-[10px] text-slate-400">${String(tx.Date).split('T')[0]}</span>
+                  </div>
+                </div>
+              </div>
+              <p class="text-xs font-bold ${amtColor}">
+                ${isInc ? '+' : '-'}${symbol}${Number(tx.Amount).toLocaleString()}${suffix}
+              </p>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const tripsList = document.getElementById('tripsList');
+      if (appData.trips.length === 0) {
+        tripsList.innerHTML = `<p class="text-center text-xs text-slate-400 py-4">ခေါက်ရေမှတ်တမ်း မရှိသေးပါ</p>`;
+      } else {
+        tripsList.innerHTML = appData.trips.map(tr => `
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 flex justify-between items-center">
+            <div>
+              <p class="text-sm font-bold text-slate-800">#${tr.Trip_ID} • ${tr.Driver_Name}</p>
+              <p class="text-xs text-slate-500">${String(tr.End_Date).split('T')[0]} • ${tr.Status}</p>
+            </div>
+            <div class="text-right">
+              <p class="text-[10px] text-slate-400">အသားတင်အမြတ်</p>
+              <p class="text-sm font-bold ${Number(tr.Net_Profit) >= 0 ? 'text-emerald-600' : 'text-rose-600'}">฿ ${Number(tr.Net_Profit).toLocaleString()}</p>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      const wList = document.getElementById('walletsList');
+      if (appData.wallets.length > 0) {
+        wList.innerHTML = appData.wallets.map(w => `
+          <div class="py-2.5 flex justify-between items-center">
+            <div>
+              <p class="text-slate-800 font-semibold">${w.Wallet_Name}</p>
+              <p class="text-[10px] text-slate-400">${w.Currency}</p>
+            </div>
+            <span class="font-bold ${Number(w.Current_Balance) < 0 ? 'text-rose-600' : 'text-slate-800'}">
+              ${w.Currency === 'THB' ? '฿ ' : ''}${Number(w.Current_Balance).toLocaleString()}${w.Currency === 'MMK' ? ' Ks' : ''}
+            </span>
+          </div>
+        `).join('');
+      }
+
+      lucide.createIcons();
+    }
+
+    function switchTab(tab) {
+      ['dashboard', 'probox', 'settings'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.add('hidden');
+        document.getElementById(`nav-${t}`).classList.replace('text-blue-600', 'text-slate-400');
+      });
+      document.getElementById(`tab-${tab}`).classList.remove('hidden');
+      document.getElementById(`nav-${tab}`).classList.replace('text-slate-400', 'text-blue-600');
+    }
+
+    function openAddModal() { document.getElementById('addModal').classList.remove('hidden'); updateConversionPreview(); }
+    function closeAddModal() { document.getElementById('addModal').classList.add('hidden'); }
+
+    function setTxType(type) {
+      currentTxType = type;
+      document.getElementById('typeExpense').className = type === 'Expense' ? 'py-2 text-xs font-bold rounded-lg bg-white text-rose-600 shadow-sm' : 'py-2 text-xs font-bold rounded-lg text-slate-500';
+      document.getElementById('typeIncome').className = type === 'Income' ? 'py-2 text-xs font-bold rounded-lg bg-white text-emerald-600 shadow-sm' : 'py-2 text-xs font-bold rounded-lg text-slate-500';
+    }
+
+    function setEntity(entity) {
+      currentEntity = entity;
+      document.querySelectorAll('.entity-btn').forEach(btn => {
+        const match = btn.innerText.includes(entity) || (entity === 'Household' && btn.innerText === 'အိမ်သုံး');
+        btn.className = match
+          ? 'entity-btn py-2 text-[11px] font-semibold rounded-xl border border-blue-500 bg-blue-50 text-blue-700'
+          : 'entity-btn py-2 text-[11px] font-semibold rounded-xl border border-slate-200 text-slate-600';
+      });
+    }
+
+    function updateConversionPreview() {
+      const amt = parseFloat(document.getElementById('txAmount').value) || 0;
+      const cur = document.getElementById('txCurrency').value;
+
+      // Auto-sync Wallet with Currency
+      const walletEl = document.getElementById('txWallet');
+      if (cur === 'THB') {
+        walletEl.value = 'THB Cash';
+      } else if (cur === 'MMK' && walletEl.value === 'THB Cash') {
+        walletEl.value = 'KPay';
+      }
+
+      const el = document.getElementById('conversionPreview');
+      if (amt <= 0 || cur === 'THB') { el.classList.add('hidden'); return; }
+      const thb = cur === 'MMK' ? amt / rates.MMK : amt * rates.USD;
+      el.innerText = `≈ ฿ ${Math.round(thb).toLocaleString()} THB (Rate: ${rates[cur]})`;
+      el.classList.remove('hidden');
+    }
+
+    async function postToSheet(payload) {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ token: API_TOKEN, ...payload })
+      });
+      return await res.json();
+    }
+
+    async function submitTransaction() {
+      const amt = parseFloat(document.getElementById('txAmount').value);
+      if (!amt || amt <= 0) return showToast('ပမာဏ ထည့်ပေးပါ');
+
+      const btn = document.getElementById('submitTxBtn');
+      btn.disabled = true; btn.innerText = 'သိမ်းဆည်းနေပါသည်...';
+
+      const payload = {
+        action: 'addTransaction',
+        type: currentTxType,
+        entity: currentEntity,
+        category: document.getElementById('txCategory').value,
+        amount: amt,
+        currency: document.getElementById('txCurrency').value,
+        wallet: document.getElementById('txWallet').value,
+        note: document.getElementById('txNote').value.trim() || `${currentEntity} ${currentTxType}`
+      };
+
+      const res = await postToSheet(payload);
+      btn.disabled = false; btn.innerText = 'သိမ်းဆည်းမည် (Save to Sheet)';
+
+      if (res.status === 'success') {
+        document.getElementById('txAmount').value = '';
+        document.getElementById('txNote').value = '';
+        document.getElementById('conversionPreview').classList.add('hidden');
+        closeAddModal();
+        showToast('✓ Google Sheet ထဲ သိမ်းပြီးပါပြီ');
+        loadData();
+      } else {
+        showToast('Error: ' + res.message);
+      }
+    }
+
+    function openSettleModal() { document.getElementById('settleModal').classList.remove('hidden'); calcTripProfit(); }
+    function closeSettleModal() { document.getElementById('settleModal').classList.add('hidden'); }
+
+    function calcTripProfit() {
+      const o = parseFloat(document.getElementById('tripOut').value) || 0;
+      const r = parseFloat(document.getElementById('tripRet').value) || 0;
+      const a = parseFloat(document.getElementById('tripAdv').value) || 0;
+      const e = parseFloat(document.getElementById('tripExp').value) || 0;
+      const net = (o + r) - (a + e);
+      document.getElementById('tripProfitPreview').innerText = `฿ ${net.toLocaleString()}`;
+    }
+
+    async function confirmSettleTrip() {
+      const btn = document.getElementById('settleTripBtn');
+      btn.disabled = true; btn.innerText = 'သိမ်းဆည်းနေပါသည်...';
+
+      const res = await postToSheet({
+        action: 'settleTrip',
+        driver: document.getElementById('tripDriver').value.trim() || 'Driver',
+        outbound: Number(document.getElementById('tripOut').value) || 0,
+        returnFreight: Number(document.getElementById('tripRet').value) || 0,
+        advance: Number(document.getElementById('tripAdv').value) || 0,
+        expenses: Number(document.getElementById('tripExp').value) || 0,
+        wallet: 'THB Cash'
+      });
+
+      btn.disabled = false; btn.innerText = 'အတည်ပြုပြီး Sheet ထဲ သိမ်းမည်';
+      if (res.status === 'success') {
+        closeSettleModal();
+        showToast('✓ ခေါက်ရေ စာရင်းရှင်းပြီးပါပြီ');
+        loadData();
+      } else {
+        showToast('Error: ' + res.message);
+      }
+    }
+
+    function openTransferModal() {
+      document.getElementById('trfRate').value = rates.MMK || 135;
+      document.getElementById('transferModal').classList.remove('hidden');
+      calcExchange();
+    }
+    function closeTransferModal() { document.getElementById('transferModal').classList.add('hidden'); }
+
+    function calcExchange() {
+      const [fromName, fromCur] = document.getElementById('trfFromWallet').value.split('|');
+      const [toName, toCur] = document.getElementById('trfToWallet').value.split('|');
+      const fromAmt = parseFloat(document.getElementById('trfFromAmount').value) || 0;
+      const rateInput = document.getElementById('trfRate');
+      const rateLabel = document.getElementById('trfRateLabel');
+      const rate = parseFloat(rateInput.value) || 1;
+
+      let toAmt = fromAmt;
+      if (fromCur === toCur) {
+        rateLabel.innerText = 'တူညီသောငွေကြေး (1:1)';
+        rateInput.disabled = true;
+        toAmt = fromAmt;
+      } else if (fromCur === 'THB' && toCur === 'MMK') {
+        rateLabel.innerText = 'ပေါက်ဈေး (1 THB = ? MMK)';
+        rateInput.disabled = false;
+        toAmt = fromAmt * rate;
+      } else if (fromCur === 'MMK' && toCur === 'THB') {
+        rateLabel.innerText = 'ပေါက်ဈေး (1 THB = ? MMK)';
+        rateInput.disabled = false;
+        toAmt = rate > 0 ? fromAmt / rate : 0;
+      }
+      document.getElementById('trfToAmount').value = Math.round(toAmt * 100) / 100;
+    }
+
+    async function confirmTransfer() {
+      const [fromWallet, fromCurrency] = document.getElementById('trfFromWallet').value.split('|');
+      const [toWallet, toCurrency] = document.getElementById('trfToWallet').value.split('|');
+      const fromAmount = parseFloat(document.getElementById('trfFromAmount').value) || 0;
+      const toAmount = parseFloat(document.getElementById('trfToAmount').value) || 0;
+      const note = document.getElementById('trfNote').value.trim();
+
+      if (fromWallet === toWallet) return showToast('Wallet တူနေပါသည်');
+      if (fromAmount <= 0) return showToast('ပမာဏ ထည့်ပေးပါ');
+
+      const btn = document.getElementById('confirmTrfBtn');
+      btn.disabled = true; btn.innerText = 'သိမ်းဆည်းနေပါသည်...';
+
+      const res = await postToSheet({
+        action: 'transfer',
+        fromWallet, fromCurrency, fromAmount,
+        toWallet, toCurrency, toAmount,
+        note: note || `${fromAmount} ${fromCurrency} → ${toAmount} ${toCurrency}`
+      });
+
+      btn.disabled = false; btn.innerText = 'လဲလှယ် / လွှဲပြောင်းမည် (Save to Sheet)';
+      if (res.status === 'success') {
+        document.getElementById('trfFromAmount').value = '';
+        document.getElementById('trfNote').value = '';
+        closeTransferModal();
+        showToast('✓ ငွေလဲ/ငွေလွှဲ သိမ်းပြီးပါပြီ');
+        loadData();
+      } else {
+        showToast('Error: ' + res.message);
+      }
+    }
+
+    async function saveRates() {
+      const btn = document.getElementById('saveRateBtn');
+      btn.disabled = true; btn.innerText = 'သိမ်းနေပါသည်...';
+      const res = await postToSheet({
+        action: 'updateRates',
+        mmkRate: Number(document.getElementById('rateMmk').value),
+        usdRate: Number(document.getElementById('rateUsd').value)
+      });
+      btn.disabled = false; btn.innerText = 'ငွေလဲနှုန်း သိမ်းမည်';
+      if (res.status === 'success') {
+        showToast('✓ ငွေလဲနှုန်း အသစ် သိမ်းပြီးပါပြီ');
+        loadData();
+      }
+    }
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    lucide.createIcons();
+    loadData();
+  </script>
+</body>
+</html>
