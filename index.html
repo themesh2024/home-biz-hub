@@ -27,12 +27,43 @@
   </style>
 </head>
 <body class="min-h-screen bg-slate-200">
+  <!-- Passcode Login Screen -->
+<div id="login-screen" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/95 backdrop-blur-sm px-4">
+  <div class="w-full max-w-sm bg-white rounded-2xl shadow-2xl p-6 text-center">
+    <div class="w-12 h-12 mx-auto mb-4 rounded-xl bg-blue-600 text-white flex items-center justify-center text-2xl font-bold">
+      🔒
+    </div>
+    <h2 class="text-xl font-bold text-slate-800 mb-1">Home & Biz Hub</h2>
+    <p class="text-sm text-slate-500 mb-6">Enter your passcode to continue.</p>
+
+    <form id="login-form" class="space-y-4">
+      <input
+        type="password"
+        id="passcode-input"
+        placeholder="Passcode (API Token)"
+        required
+        class="w-full px-4 py-3 rounded-xl border border-slate-300 text-center text-lg tracking-widest focus:outline-none focus:ring-2 focus:ring-blue-500"
+      />
+      <p id="login-error" class="text-sm text-red-500 hidden">Passcode မှားယွင်းနေပါသည်။ ပြန်လည်ကြိုးစားပါ။</p>
+      <button
+        type="submit"
+        id="login-btn"
+        class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold transition"
+      >
+        ဝင်ရောက်မည် (Unlock)
+      </button>
+    </form>
+  </div>
+</div>
 
   <!-- Mobile App Container (Perfectly Centered on Desktop) -->
   <div class="w-full max-w-md mx-auto bg-slate-50 min-h-screen relative shadow-2xl overflow-hidden flex flex-col">
 
     <!-- Header -->
     <header class="bg-slate-900 text-white px-5 pt-6 pb-5 rounded-b-3xl shadow-md z-10">
+      <button onclick="logout()" class="text-xs px-3 py-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 font-medium">
+  Lock / ထွက်မည်
+</button>
       <div class="flex justify-between items-center mb-4">
         <div>
           <p class="text-xs text-slate-400 font-medium">တာချီလိတ် • အိမ်နှင့်လုပ်ငန်းစီမံခန့်ခွဲမှု</p>
@@ -370,7 +401,74 @@
 
   <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbziGm1OLSctGAbr5xFgOBqBIUlHVR7uOdXDsyuyPEfutSWgdRvFwFSVHKM1gGkIV788eA/exec";
-    const API_TOKEN = "TCG_HOME_2026_SECRET";
+
+// localStorage ထဲမှာ သိမ်းထားတဲ့ Token ကို ဖတ်ယူခြင်း
+let API_TOKEN = localStorage.getItem("home_biz_token") || "";
+
+const loginScreen = document.getElementById("login-screen");
+const loginForm = document.getElementById("login-form");
+const passcodeInput = document.getElementById("passcode-input");
+const loginError = document.getElementById("login-error");
+const loginBtn = document.getElementById("login-btn");
+
+// App စဖွင့်ချိန် စစ်ဆေးခြင်း
+function checkAuth() {
+  if (API_TOKEN) {
+    loginScreen.classList.add("hidden");
+    // အရင်က fetch / load data function ရှိရင် ဒီမှာ ခေါ်ပါ
+    if (typeof loadAllData === "function") {
+      loadAllData();
+    }
+  } else {
+    loginScreen.classList.remove("hidden");
+  }
+}
+
+// Login ဝင်သည့်အခါ စစ်ဆေးခြင်း
+loginForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const enteredToken = passcodeInput.value.trim();
+  if (!enteredToken) return;
+
+  loginBtn.disabled = true;
+  loginBtn.textContent = "စစ်ဆေးနေပါသည်...";
+  loginError.classList.add("hidden");
+
+  try {
+    // Google Apps Script ဆီ စမ်းသပ် လှမ်းခေါ်ပြီး Token မှန်မမှန် စစ်ဆေးခြင်း
+    const res = await fetch(`${API_URL}?token=${encodeURIComponent(enteredToken)}&action=getData`);
+    const data = await res.json();
+
+    if (data && data.status !== "error" && !data.error) {
+      // Passcode မှန်ကန်ပါက localStorage မှာ သိမ်းပြီး App ကို ဖွင့်ပေးမယ်
+      API_TOKEN = enteredToken;
+      localStorage.setItem("home_biz_token", enteredToken);
+      passcodeInput.value = "";
+      loginScreen.classList.add("hidden");
+
+      if (typeof loadAllData === "function") {
+        loadAllData();
+      }
+    } else {
+      throw new Error("Invalid token");
+    }
+  } catch (err) {
+    loginError.classList.remove("hidden");
+  } finally {
+    loginBtn.disabled = false;
+    loginBtn.textContent = "ဝင်ရောက်မည် (Unlock)";
+  }
+});
+
+// Logout / Lock လုပ်ခြင်း
+function logout() {
+  localStorage.removeItem("home_biz_token");
+  API_TOKEN = "";
+  loginScreen.classList.remove("hidden");
+}
+
+// စာမျက်နှာ ပွင့်တာနဲ့ စစ်ဆေးမယ်
+document.addEventListener("DOMContentLoaded", checkAuth);
 
     let rates = { MMK: 135, USD: 34.5 };
     let currentTxType = 'Expense';
