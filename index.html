@@ -436,7 +436,7 @@ loginForm.addEventListener("submit", async (e) => {
 
   try {
     // Google Apps Script ဆီ စမ်းသပ် လှမ်းခေါ်ပြီး Token မှန်မမှန် စစ်ဆေးခြင်း
-    const res = await fetch(`${API_URL}?token=${encodeURIComponent(enteredToken)}&action=getData`);
+    const res = await fetch(`${API_URL}?token=${encodeURIComponent(enteredToken)}&action=getAll`);
     const data = await res.json();
 
     if (data && data.status !== "error" && !data.error) {
